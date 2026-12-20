@@ -17,6 +17,9 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Build" Version="$(MicrosoftBuildVersion)" />
         <PackageReference Include="Microsoft.Build.Tasks.Core" Version="$(MicrosoftBuildVersion)" />
+        <!-- Patched versions of vulnerable Microsoft.Build.Tasks.Core dependencies. -->
+        <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
         <!-- Do not add any of the dependencies above to nuspec -->
         <PackageReference Update="@(PackageReference)" PrivateAssets="All" />
     </ItemGroup>

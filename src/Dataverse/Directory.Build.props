@@ -1,4 +1,5 @@
 <Project>
+   <Import Project="$(MSBuildThisFileDirectory)..\..\Directory.Build.props" />
    <PropertyGroup>
       <MicrosoftPowerAppsTargetsVersion>1.48.2</MicrosoftPowerAppsTargetsVersion>
       <MicrosoftBuildVersion>18.8.2</MicrosoftBuildVersion>

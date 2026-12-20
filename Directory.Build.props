@@ -1,0 +1,7 @@
+<Project>
+  <!-- Opt-in redirect of all bin/obj/package output, set by .devcontainer/devcontainer.json to keep it off the slow
+       host bind mount. Without the variable the default bin/ and obj/ folders are used. -->
+  <PropertyGroup Condition="'$(DEVKIT_ARTIFACTS_PATH)' != ''">
+    <ArtifactsPath>$(DEVKIT_ARTIFACTS_PATH)</ArtifactsPath>
+  </PropertyGroup>
+</Project>

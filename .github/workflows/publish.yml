@@ -18,17 +18,22 @@ defaults:
 jobs:
   resolve-version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       package-version: ${{ steps.version.outputs.package-version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Resolve version
         id: version
+        # Passed through env, not inlined in the script: a tag name can contain PowerShell code.
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if ("${{ github.event_name }}" -eq "release") {
-            $tag = "${{ github.event.release.tag_name }}" -replace '^v', ''
-            if ($tag -notmatch '^\d+\.\d+\.\d+(-[a-zA-Z0-9\.\-]+)?$') {
-              Write-Error "Invalid tag format '${{ github.event.release.tag_name }}'. Expected vX.Y.Z or vX.Y.Z-prerelease."
+          if ($env:GITHUB_EVENT_NAME -eq "release") {
+            $tag = $env:RELEASE_TAG -replace '^v', ''
+            if ($tag -notmatch '\A\d+\.\d+\.\d+(-[a-zA-Z0-9\.\-]+)?\z') {
+              Write-Error "Invalid tag format '$env:RELEASE_TAG'. Expected vX.Y.Z or vX.Y.Z-prerelease."
               exit 1
             }
             "package-version=$tag" >> $env:GITHUB_OUTPUT
@@ -37,7 +42,9 @@ jobs:
             exit 1
           }
       - name: Print resolved version
-        run: Write-Host "Package version = ${{ steps.version.outputs.package-version }}"
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package-version }}
+        run: Write-Host "Package version = $env:PACKAGE_VERSION"
 
   create_nuget:
     needs: [resolve-version]
@@ -45,11 +52,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: |
             10.0.x
@@ -91,10 +98,12 @@ jobs:
           "@
           Set-Content -Path "Directory.Build.targets" -Value $targetsContent -Encoding UTF8
       - name: Create NuGet packages
+        env:
+          PACKAGE_VERSION: ${{ needs.resolve-version.outputs.package-version }}
         run: |
-          $pkgVer = "${{ needs.resolve-version.outputs.package-version }}"
+          $pkgVer = $env:PACKAGE_VERSION
           dotnet pack TALXIS.DevKit.Build.slnx --configuration Release -p:PackageVersion=$pkgVer -p:Version=$pkgVer
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nuget
           if-no-files-found: error
@@ -107,14 +116,14 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: nuget
           path: nuget-package/
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
       - name: NuGet login (OIDC)
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}

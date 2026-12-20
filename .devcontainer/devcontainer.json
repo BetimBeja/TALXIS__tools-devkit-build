@@ -1,0 +1,35 @@
+// For format details, see https://aka.ms/devcontainer.json
+{
+  "name": "TALXIS DevKit Build",
+
+  // Ubuntu 24.04 with the .NET 10 SDK and PowerShell preinstalled, matching the Linux leg of .github/workflows/ci.yml.
+  "image": "mcr.microsoft.com/devcontainers/dotnet:2-10.0-noble",
+
+  "features": {
+    // Not needed to build this repo. The Pcf, ScriptLibrary, CodeApp and GenPage targets call node/npm/pnpm
+    // when you build a consuming project against locally packed packages.
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "lts"
+    }
+  },
+
+  // Keeps bin/obj/package output on container storage instead of the workspace bind mount, which is slow on
+  // Windows and macOS hosts. Read by Directory.Build.props, so it only affects this repo.
+  "containerEnv": {
+    "DEVKIT_ARTIFACTS_PATH": "/home/vscode/artifacts"
+  },
+
+  "postCreateCommand": "dotnet restore TALXIS.DevKit.Build.slnx",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "tintoy.msbuild-project-tools"
+      ],
+      "settings": {
+        "dotnet.defaultSolution": "TALXIS.DevKit.Build.slnx"
+      }
+    }
+  }
+}
