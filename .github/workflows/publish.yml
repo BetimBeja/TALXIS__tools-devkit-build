@@ -108,7 +108,7 @@ jobs:
           name: nuget
           if-no-files-found: error
           retention-days: 7
-          path: "**\\bin\\Release\\*.nupkg"
+          path: artifacts/package/release/*.nupkg
 
   deploy:
     needs: [create_nuget]

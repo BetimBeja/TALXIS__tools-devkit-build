@@ -1,7 +1,8 @@
 <Project>
-  <!-- Opt-in redirect of all bin/obj/package output, set by .devcontainer/devcontainer.json to keep it off the slow
-       host bind mount. Without the variable the default bin/ and obj/ folders are used. -->
-  <PropertyGroup Condition="'$(DEVKIT_ARTIFACTS_PATH)' != ''">
-    <ArtifactsPath>$(DEVKIT_ARTIFACTS_PATH)</ArtifactsPath>
+  <!-- All bin/obj/package output goes to artifacts in the repository root. The dev container mounts a volume there to
+       keep it off the slow host bind mount. publish.yml uploads the packages from artifacts/package/release. -->
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
   </PropertyGroup>
 </Project>

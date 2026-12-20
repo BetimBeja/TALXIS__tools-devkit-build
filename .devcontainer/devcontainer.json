@@ -13,13 +13,14 @@
     }
   },
 
-  // Keeps bin/obj/package output on container storage instead of the workspace bind mount, which is slow on
-  // Windows and macOS hosts. Read by Directory.Build.props, so it only affects this repo.
-  "containerEnv": {
-    "DEVKIT_ARTIFACTS_PATH": "/home/vscode/artifacts"
-  },
+  // Keeps the bin/obj/package output (see Directory.Build.props) on container storage instead of the workspace bind
+  // mount, which is slow on Windows and macOS hosts.
+  "mounts": [
+    "source=devkit-build-artifacts-${devcontainerId},target=${containerWorkspaceFolder}/artifacts,type=volume"
+  ],
 
-  "postCreateCommand": "dotnet restore TALXIS.DevKit.Build.slnx",
+  // A new volume is owned by root.
+  "postCreateCommand": "sudo chown \"$(id -u):$(id -g)\" artifacts && dotnet restore TALXIS.DevKit.Build.slnx",
 
   "customizations": {
     "vscode": {

@@ -8,11 +8,11 @@ Some projects include `Microsoft.PowerApps.MSBuild.*` packages. The current vers
 
 ## Dev container
 
-The repository includes a [dev container](/.devcontainer/devcontainer.json) with the .NET SDK, PowerShell and Node. Build output goes to `/home/vscode/artifacts` instead of `bin/` and `obj/`, because writing to the mounted workspace is slow on Windows and macOS. Packed packages are in `/home/vscode/artifacts/package/debug` or `/home/vscode/artifacts/package/release`; use that folder as the local package source below.
+The repository includes a [dev container](/.devcontainer/devcontainer.json) with the .NET SDK, PowerShell and Node. It mounts a container volume at `artifacts`, where all build output goes, because writing to the mounted workspace is slow on Windows and macOS. The volume is kept when you rebuild the container, and its contents are not visible on the host.
 
 On Windows, for the best performance run **Dev Containers: Clone Repository in Container Volume...** in VS Code, which keeps the sources on container storage as well.
 
-Clone consuming projects under `/home/vscode` so that their `node_modules` also stay on container storage. Rebuilding the container deletes everything there, so push your changes first.
+Clone consuming projects under `/home/vscode` so that their `node_modules` also stay on container storage. Rebuilding the container deletes everything under `/home/vscode`, so push your changes first.
 
 ## Local building and debugging
 
@@ -26,6 +26,8 @@ Run the following terminal command in the folder `Tasks`:
 dotnet pack --configuration Debug
 ```
 
+Build output for the whole repository goes to `artifacts` in the repository root instead of `bin/` and `obj/`. Packages are in `artifacts/package/debug` or `artifacts/package/release`.
+
 ### Consuming project
 
 Add `nuget.config` file to your Dataverse solution project folder:
@@ -34,7 +36,7 @@ Add `nuget.config` file to your Dataverse solution project folder:
 <configuration>
   <packageSources>
     <!-- package source is additive -->
-    <add key="LocalBuildTasks" value="/{REPOSITORY PATH}/src/Tasks/bin/Release/" />
+    <add key="LocalBuildTasks" value="/{REPOSITORY PATH}/artifacts/package/debug/" />
   </packageSources>
 </configuration>
 ```
