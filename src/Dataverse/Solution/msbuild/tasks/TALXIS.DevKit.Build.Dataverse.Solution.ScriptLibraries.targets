@@ -120,6 +120,7 @@
         <DestFile>$(WebResourcesDir)%(ResolvedName)</DestFile>
         <WebResourceName>%(ResolvedName)</WebResourceName>
         <DisplayName>%(DisplayName)</DisplayName>
+        <WebResourceType>%(WebResourceType)</WebResourceType>
         <DataXmlFile>$(WebResourcesDir)%(ResolvedName).data.xml</DataXmlFile>
       </_ScriptFilesToCopy>
     </ItemGroup>
@@ -137,6 +138,7 @@
     <EnsureWebResourceDataXml DataXmlFile="%(_ScriptFilesMissingDataXml.DataXmlFile)"
                               WebResourceName="%(_ScriptFilesMissingDataXml.WebResourceName)"
                               DisplayName="%(_ScriptFilesMissingDataXml.DisplayName)"
+                              WebResourceType="%(_ScriptFilesMissingDataXml.WebResourceType)"
                               Condition="'@(_ScriptFilesMissingDataXml)'!='' and '$(GenerateWebResources)'=='true'" />
 
     <AddRootComponentToSolution
@@ -144,7 +146,7 @@
         Type="61"
         SchemaName="%(_ScriptFilesToCopy.WebResourceName)"
         Behavior="0"
-        Condition="'$(GenerateWebResources)'=='true'"
+        Condition="'@(_ScriptFilesToCopy)'!='' and '$(GenerateWebResources)'=='true'"
       />
   </Target>
 

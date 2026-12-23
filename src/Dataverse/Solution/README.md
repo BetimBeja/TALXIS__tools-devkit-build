@@ -39,7 +39,7 @@ The package sets `ProjectType` to `Solution` and imports `Microsoft.PowerApps.MS
   - **Adopting an existing step.** Set `Id` on the attribute (and on its images) to the existing step's id. The step file is then rewritten from the attribute and named `{id}.xml`; anything the attribute can't express is dropped. Without `Id`, a hand-written step for the same plugin type, message, entity and stage produces a warning, because both would run.
   - **Validation.** The build fails on invalid registrations (pre-image on Create, post-image outside PostOperation, asynchronous step outside PostOperation, ambiguous image binding, unknown message without `MessageId`, duplicate ids).
 - **Workflow activities** -- `EnsureWorkflowActivityAssemblyDataXml` generates `.data.xml` for workflow activity assemblies.
-- **Script libraries** -- `CopyScriptLibrariesToWebResources` resolves web resource names with the publisher prefix, generates `.data.xml`, and registers root components in `Solution.xml`.
+- **Script libraries** -- `CopyScriptLibrariesToWebResources` resolves web resource names with the publisher prefix, generates `.data.xml`, and registers root components in `Solution.xml`. The id in a generated `.data.xml` is derived from the web resource name; an existing `.data.xml` is never changed. A project can deploy one script or [a whole output folder](../ScriptLibrary/README.md#deploying-a-whole-output-folder).
 - **Code apps** -- `PrepareCodeAppsSources` generates `.meta.xml` via `GenerateCodeAppMetaXml`, adds root components (Type 300) to `Solution.xml`, and ensures the `CanvasApps` node exists in `Customizations.xml`.
 
 ### 4. Solution XML patching

@@ -5,6 +5,10 @@
     <TypeScriptDir Condition="'$(TypeScriptDir)'==''">$(MSBuildProjectDirectory)</TypeScriptDir>
     <TypeScriptDir>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(TypeScriptDir)'))</TypeScriptDir>
 
+    <!-- Opt-in: every file the build writes to this folder is a web resource, named after its path in it.
+         Without it, the only web resource is $(ScriptLibraryName).js. -->
+    <_WebResourceOutputFullDir Condition="'$(WebResourceOutputDir)'!=''">$([MSBuild]::NormalizeDirectory('$(TypeScriptDir)', '$(WebResourceOutputDir)'))</_WebResourceOutputFullDir>
+
     <RunNodeBuild Condition="'$(RunNodeBuild)'=='' and Exists('$(TypeScriptDir)/package.json')">true</RunNodeBuild>
     <RunNodeBuild Condition="'$(RunNodeBuild)'==''">false</RunNodeBuild>
 
@@ -49,8 +53,18 @@
        touches node_modules or any shared Rush/pnpm workspace state: npm-land treats "clean" and
        "prune deps" as different operations, and node_modules removal is a far more expensive,
        disruptive step that must not be a silent side effect of every "dotnet clean". -->
-  <Target Name="CleanScriptLibrary" AfterTargets="Clean" Condition="'$(RunNodeBuild)'=='true'">
+  <Target Name="CleanScriptLibrary" AfterTargets="Clean" DependsOnTargets="_CheckWebResourceOutputDir" Condition="'$(RunNodeBuild)'=='true'">
     <RemoveDir Directories="$(TypeScriptDir)/build" Condition="Exists('$(TypeScriptDir)/build')" />
+    <RemoveDir Directories="$(_WebResourceOutputFullDir)" Condition="'$(_WebResourceOutputFullDir)'!='' and Exists('$(_WebResourceOutputFullDir)')" />
+  </Target>
+
+  <!-- "dotnet clean" deletes the folder, so it must never be the project folder itself or anything outside it. -->
+  <Target Name="_CheckWebResourceOutputDir" Condition="'$(WebResourceOutputDir)'!=''">
+    <PropertyGroup>
+      <_WebResourceOutputParentDir>$([MSBuild]::EnsureTrailingSlash('$(TypeScriptDir)'))</_WebResourceOutputParentDir>
+    </PropertyGroup>
+    <Error Condition="'$(_WebResourceOutputFullDir)'=='$(_WebResourceOutputParentDir)' or !$(_WebResourceOutputFullDir.StartsWith('$(_WebResourceOutputParentDir)'))"
+           Text="WebResourceOutputDir must be a folder inside $(_WebResourceOutputParentDir), but it is $(_WebResourceOutputFullDir)" />
   </Target>
   
   <Target Name="CheckScriptLibraryPrereqs"
@@ -81,15 +95,25 @@
   </Target>
 
   <Target Name="GetScriptLibraryOutputs"
-    DependsOnTargets="Build"
+    DependsOnTargets="_CheckWebResourceOutputDir;Build"
     Returns="@(_ScriptLibraryOutputs)">
-    <ItemGroup>
+    <ItemGroup Condition="'$(WebResourceOutputDir)'==''">
       <_ScriptLibraryOutputs Include="$(TargetDir)$(ScriptLibraryName).js" />
     </ItemGroup>
+    <ItemGroup Condition="'$(WebResourceOutputDir)'!=''">
+      <!-- Two steps: inside a target, RecursiveDir is still empty on the item that expands the wildcard. -->
+      <_WebResourceOutputFile Include="$(_WebResourceOutputFullDir)**/*" Exclude="$(_WebResourceOutputFullDir)**/*.map" />
+      <_ScriptLibraryOutputs Include="@(_WebResourceOutputFile)">
+        <WebResourceName>$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '/'))</WebResourceName>
+      </_ScriptLibraryOutputs>
+    </ItemGroup>
+    <Error Condition="'$(WebResourceOutputDir)'!='' and '@(_ScriptLibraryOutputs)'==''"
+           Text="No web resources found in $(_WebResourceOutputFullDir). Check that the build writes its output there, or change WebResourceOutputDir." />
   </Target>
 
   <Target Name="CopyScriptLibraryMainToOutput"
-    AfterTargets="Build">
+    AfterTargets="Build"
+    Condition="'$(WebResourceOutputDir)'==''">
     <ItemGroup>
       <_ScriptLibraryMainFile Include="$(TypeScriptDir)/**/$(ScriptLibraryName).js"
                               Exclude="$(TypeScriptDir)/node_modules/**;$(TypeScriptDir)/bin/**;$(TypeScriptDir)/obj/**" />

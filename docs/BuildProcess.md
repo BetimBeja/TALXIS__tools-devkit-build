@@ -117,7 +117,7 @@ Specialized integration targets imported by the Solution package:
   - `BuildScriptLibraries`
   - `CopyScriptLibrariesToWebResources`
   - `CopyScriptLibrariesToMetadata`
-  - detects referenced `ScriptLibrary` projects, removes them from normal reference handling, builds them, resolves Dataverse web-resource names, optionally generates missing `.data.xml`, adds root components to `Solution.xml`, and copies the JS outputs into solution metadata
+  - detects referenced `ScriptLibrary` projects, removes them from normal reference handling, builds them, resolves Dataverse web-resource names, optionally generates missing `.data.xml`, adds root components to `Solution.xml`, and copies the outputs into solution metadata
 
 - **CodeApp**
   - `ProbeCodeApps`
@@ -236,12 +236,12 @@ Main hooks:
 
 - `_ScriptLibraryNodeRestore` (`AfterTargets="CollectPackageReferences"`, calls the shared `NodeRestore` target - fires on solution/repo-root `dotnet restore` too, see [NodeDependencies.md](NodeDependencies.md#verb-parity))
 - `BuildTypeScript` (`BeforeTargets="Build"` - delegates to Rush's own `build` command when Rush is resolved, otherwise `npm run build` directly, unchanged)
-- `CleanScriptLibrary` (`AfterTargets="Clean"`, removes the TypeScript output folder only - never `node_modules`)
+- `CleanScriptLibrary` (`AfterTargets="Clean"`, removes the TypeScript output folder and `WebResourceOutputDir` only - never `node_modules`)
 - `CopyScriptLibraryMainToOutput` (`AfterTargets="Build"`)
 - `GetScriptLibraryOutputs`
 - `GetSuppressedScriptLibraryReferences`
 
-The package expects TypeScript sources under `$(TypeScriptDir)` (default `$(MSBuildProjectDirectory)` itself), hydrates dependencies via the shared `NodeRestore` target (see [NodeDependencies.md](NodeDependencies.md)), builds via Rush delegation or `npm run build` (see [NodeDependencies.md](NodeDependencies.md#build-delegation-to-rush)), copies the selected main JS file to `$(TargetDir)`, and lets Solution builds query which referenced script libraries are `CompileOnly` and therefore should not be deployed as separate web resources. Standalone `npm` packaging of a ScriptLibrary is planned but not yet implemented, so it does not currently set `IsPackable=false`.
+The package expects TypeScript sources under `$(TypeScriptDir)` (default `$(MSBuildProjectDirectory)` itself), hydrates dependencies via the shared `NodeRestore` target (see [NodeDependencies.md](NodeDependencies.md)), builds via Rush delegation or `npm run build` (see [NodeDependencies.md](NodeDependencies.md#build-delegation-to-rush)), copies the selected main JS file to `$(TargetDir)` (or, with `WebResourceOutputDir`, exposes every file in that folder under its relative path), and lets Solution builds query which referenced script libraries are `CompileOnly` and therefore should not be deployed as separate web resources. Standalone `npm` packaging of a ScriptLibrary is planned but not yet implemented, so it does not currently set `IsPackable=false`.
 
 ### CodeApp
 
