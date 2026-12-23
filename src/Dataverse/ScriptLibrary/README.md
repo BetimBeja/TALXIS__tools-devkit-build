@@ -66,12 +66,29 @@ The path of a file in the folder is the name of its web resource, so relative li
 Bundler plugins that write this layout are [`@shko.online/pp-wr-vite`](https://www.npmjs.com/package/@shko.online/pp-wr-vite) for pages and [`@shko.online/pp-client-scripts`](https://www.npmjs.com/package/@shko.online/pp-client-scripts) for form scripts. [This post](https://xrm.al/blog/vite-rolldown-webresources) shows how to use them together. Turn off hashes in the file names of any other bundler: a new hash is a new web resource.
 
 - **Prefix.** Every name must start with the `PublisherPrefix` of the solution and an underscore, otherwise the build fails. Set the same prefix in the bundler configuration.
-- **File types.** The type follows from the extension: `.html`, `.htm`, `.css`, `.js`, `.xml`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.xsl`, `.xslt`, `.ico` and `.svg`. Source maps (`.map`) are left out, and any other file is left out with a warning.
+- **File types.** The type follows from the extension: `.html`, `.htm`, `.css`, `.js`, `.xml`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.xsl`, `.xslt`, `.ico` and `.svg`. Source maps (`.map`) are left out, and any other file is left out with a warning. See [Fonts, source maps and WebAssembly](#fonts-source-maps-and-webassembly) to add those.
 - **Characters.** A name with anything but letters, numbers, `_`, `-`, `.` and `/` gives a warning, because Dataverse may refuse to import it.
 - **Shared files.** The build fails when two projects of a solution write the same name, such as `pub_/react.js`. Keep pages that share libraries in one project.
 - **Removed files.** The solution keeps the `.data.xml` and the root component of every web resource. When you rename or remove one, delete both, or packing fails with `Cannot find required file`.
 - **Release builds.** Build with `-c Release` for anything you deploy. Debug builds set `NODE_ENV` to `development`, so React and other libraries are bundled in their larger development version, with source paths of your machine in the output.
 - **Clean.** `dotnet clean` deletes the folder, so it must be inside `TypeScriptDir` and contain only build output.
+
+### Fonts, source maps and WebAssembly
+
+Dataverse has no web resource type for these files. List the extensions a project needs in `WebResourceExtraExtensions` to add them as another type:
+
+```xml
+<WebResourceExtraExtensions>woff2;wasm;map</WebResourceExtraExtensions>
+```
+
+| Extensions | Added as |
+|---|---|
+| `woff`, `woff2`, `ttf`, `otf`, `eot` | Style sheet (CSS) |
+| `map`, `wasm` | Script (JScript) |
+
+- Dataverse serves the files unchanged, but with the content type of their web resource type: `text/css` for fonts and `text/jscript` for source maps and `.wasm` files. `WebAssembly.instantiateStreaming` only accepts `application/wasm`, so load `.wasm` files with `WebAssembly.instantiate` and an `ArrayBuffer`, or with a loader that falls back to it.
+- A source map usually contains your original source code, readable by every user who can open the web resource.
+- Source maps and `.wasm` files can be large. The maximum size of a web resource is the maximum attachment size of the environment, 5 MB by default.
 
 ## Cross-ScriptLibrary references
 
@@ -103,6 +120,7 @@ CompileOnly removes the referenced project from the Solution's standalone-deploy
 | `RunNodeBuild` | Auto-detected | Set to `true` to restore Node dependencies (via `NodeRestore`) and run `npm run build`. Defaults to `true` if `package.json` exists in `TypeScriptDir`. |
 | `TypeScriptDir` | `$(MSBuildProjectDirectory)` | Folder containing the Node/TypeScript project (`package.json`, sources). Relative values resolve against the project directory, so projects with the nested legacy layout set `<TypeScriptDir>TS</TypeScriptDir>` - same pattern as `SolutionRootPath` on Solution projects. |
 | `WebResourceOutputDir` | _(none)_ | Folder with build output, relative to `TypeScriptDir`. When set, every file in it is deployed as a web resource instead of the main script. See [Deploying a whole output folder](#deploying-a-whole-output-folder). |
+| `WebResourceExtraExtensions` | _(none)_ | Extensions of fonts, source maps and `.wasm` files to deploy from `WebResourceOutputDir`, separated by semicolons. See [Fonts, source maps and WebAssembly](#fonts-source-maps-and-webassembly). |
 | `ScriptLibraryMainFile` | _(none)_ | Main script file path used by consuming targets. |
 | `<ProjectReference>` metadata `ScriptLibraryMode` | `Separate` | Controls the relationship to another referenced ScriptLibrary project: `Separate` or `CompileOnly`. See [Cross-ScriptLibrary references](#cross-scriptlibrary-references). |
 | `LangVersion` | `latest` | C# language version for the project. |

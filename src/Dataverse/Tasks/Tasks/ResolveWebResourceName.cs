@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 /// </summary>
 public class ResolveWebResourceName : Task
 {
+    private const string StyleSheetType = "2";
     private const string ScriptType = "3";
 
     // https://learn.microsoft.com/power-apps/developer/model-driven-apps/web-resources#web-resource-types
@@ -22,7 +23,7 @@ public class ResolveWebResourceName : Task
         {
             [".htm"] = "1",
             [".html"] = "1",
-            [".css"] = "2",
+            [".css"] = StyleSheetType,
             [".js"] = ScriptType,
             [".xml"] = "4",
             [".png"] = "5",
@@ -35,7 +36,23 @@ public class ResolveWebResourceName : Task
             [".svg"] = "11",
         };
 
+    // Dataverse has no type for these, so a project has to opt in to each one with WebResourceExtraExtensions. They are
+    // stored, and served, as the type given here.
+    private static readonly Dictionary<string, string> ExtraTypesByExtension =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".woff"] = StyleSheetType,
+            [".woff2"] = StyleSheetType,
+            [".ttf"] = StyleSheetType,
+            [".otf"] = StyleSheetType,
+            [".eot"] = StyleSheetType,
+            [".map"] = ScriptType,
+            [".wasm"] = ScriptType,
+        };
+
     private static readonly Regex ValidName = new Regex(@"^[A-Za-z0-9_./-]+$", RegexOptions.Compiled);
+
+    private readonly HashSet<string> _reportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     [Required]
     public ITaskItem[] Files { get; set; } = Array.Empty<ITaskItem>();
@@ -61,7 +78,7 @@ public class ResolveWebResourceName : Task
                 string fullName = file.GetMetadata("WebResourceName");
                 bool isNamed = !string.IsNullOrEmpty(fullName);
                 var item = isNamed
-                    ? ResolveNamedFile(file.ItemSpec, fullName.Replace('\\', '/'), prefix)
+                    ? ResolveNamedFile(file.ItemSpec, fullName.Replace('\\', '/'), prefix, ParseExtraExtensions(file.GetMetadata("WebResourceExtraExtensions")))
                     : ResolveByFileName(file.ItemSpec, prefix);
 
                 if (item == null)
@@ -99,11 +116,20 @@ public class ResolveWebResourceName : Task
             : NewItem(filePath, prefix + "_" + fileName, fileName, ScriptType);
     }
 
-    private ITaskItem ResolveNamedFile(string filePath, string name, string prefix)
+    private ITaskItem ResolveNamedFile(string filePath, string name, string prefix, HashSet<string> extraExtensions)
     {
-        if (!TypesByExtension.TryGetValue(Path.GetExtension(name), out var type))
+        string extension = Path.GetExtension(name);
+        if (!TypesByExtension.TryGetValue(extension, out var type)
+            && !(ExtraTypesByExtension.TryGetValue(extension, out type) && extraExtensions.Contains(extension)))
         {
-            Log.LogWarning($"'{name}' is not added to the solution, because Dataverse has no web resource type for '{Path.GetExtension(name)}' files. Anything that links to it will not find it. File: {filePath}");
+            // Bundlers write source maps by default and the page works without them.
+            if (string.Equals(extension, ".map", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            string hint = ExtraTypesByExtension.ContainsKey(extension)
+                ? $" To add it anyway, include '{extension.TrimStart('.')}' in the WebResourceExtraExtensions property of the ScriptLibrary project."
+                : "";
+            Log.LogWarning($"'{name}' is not added to the solution, because Dataverse has no web resource type for '{extension}' files. Anything that links to it will not find it.{hint} File: {filePath}");
             return null;
         }
 
@@ -120,6 +146,26 @@ public class ResolveWebResourceName : Task
 
         string displayName = ApplyPrefix ? name.Substring(prefix.Length + 1).TrimStart('/') : name;
         return NewItem(filePath, name, displayName, type);
+    }
+
+    private HashSet<string> ParseExtraExtensions(string value)
+    {
+        var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var part in value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string name = part.Trim().TrimStart('.');
+            if (name.Length == 0)
+                continue;
+
+            string extension = "." + name;
+            if (!TypesByExtension.ContainsKey(extension) && !ExtraTypesByExtension.ContainsKey(extension) && _reportedExtensions.Add(extension))
+                Log.LogError($"WebResourceExtraExtensions does not support '{name}'. Supported: {string.Join(", ", ExtraTypesByExtension.Keys).Replace(".", "")}.");
+
+            extensions.Add(extension);
+        }
+
+        return extensions;
     }
 
     // Two projects that bundle the same library can both emit e.g. pub_/react.js with different content.

@@ -70,6 +70,43 @@ namespace TALXIS.DevKit.Build.Dataverse.Tasks.Tests
             Assert.Contains("pub_/font.woff2", Assert.Single(_engine.Warnings));
         }
 
+        [Theory]
+        [InlineData("woff", "2")]
+        [InlineData("woff2", "2")]
+        [InlineData("ttf", "2")]
+        [InlineData("otf", "2")]
+        [InlineData("eot", "2")]
+        [InlineData("map", "3")]
+        [InlineData("wasm", "3")]
+        public void Fonts_source_maps_and_wasm_are_only_added_when_the_project_opts_in(string extension, string type)
+        {
+            var name = "pub_/lib/file." + extension;
+
+            Assert.Empty(Resolve(true, Bundled(name)));
+            Assert.Empty(Resolve(true, OptIn(Bundled(name), "svg")));
+
+            var item = Assert.Single(Resolve(true, OptIn(Bundled(name), " ." + extension.ToUpperInvariant() + " ; svg")));
+            Assert.Equal(name, item.GetMetadata("ResolvedName"));
+            Assert.Equal(type, item.GetMetadata("WebResourceType"));
+        }
+
+        [Fact]
+        public void A_left_out_font_says_how_to_add_it_and_a_source_map_is_left_out_silently()
+        {
+            Assert.Empty(Resolve(true, Bundled("pub_/a.woff2"), Bundled("pub_/a.js.map")));
+
+            var warning = Assert.Single(_engine.Warnings);
+            Assert.Contains("'pub_/a.woff2'", warning);
+            Assert.Contains("include 'woff2' in the WebResourceExtraExtensions", warning);
+        }
+
+        [Fact]
+        public void Opting_in_to_an_extension_without_a_type_is_one_error()
+        {
+            Assert.Null(Resolve(true, OptIn(Bundled("pub_/a.js"), "json"), OptIn(Bundled("pub_/b.js"), "json")));
+            Assert.Contains("does not support 'json'", Assert.Single(_engine.Errors));
+        }
+
         [Fact]
         public void A_name_Dataverse_may_refuse_is_a_warning()
         {
@@ -131,6 +168,12 @@ namespace TALXIS.DevKit.Build.Dataverse.Tasks.Tests
         {
             var item = new TaskItem(project + "/dist/" + name);
             item.SetMetadata("WebResourceName", name);
+            return item;
+        }
+
+        private static ITaskItem OptIn(ITaskItem item, string extensions)
+        {
+            item.SetMetadata("WebResourceExtraExtensions", extensions);
             return item;
         }
 

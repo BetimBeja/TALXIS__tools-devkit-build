@@ -102,9 +102,10 @@
     </ItemGroup>
     <ItemGroup Condition="'$(WebResourceOutputDir)'!=''">
       <!-- Two steps: inside a target, RecursiveDir is still empty on the item that expands the wildcard. -->
-      <_WebResourceOutputFile Include="$(_WebResourceOutputFullDir)**/*" Exclude="$(_WebResourceOutputFullDir)**/*.map" />
+      <_WebResourceOutputFile Include="$(_WebResourceOutputFullDir)**/*" />
       <_ScriptLibraryOutputs Include="@(_WebResourceOutputFile)">
         <WebResourceName>$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '/'))</WebResourceName>
+        <WebResourceExtraExtensions>$(WebResourceExtraExtensions)</WebResourceExtraExtensions>
       </_ScriptLibraryOutputs>
     </ItemGroup>
     <Error Condition="'$(WebResourceOutputDir)'!='' and '@(_ScriptLibraryOutputs)'==''"
