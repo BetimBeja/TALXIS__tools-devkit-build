@@ -24,8 +24,8 @@
         <PackageReference Include="Microsoft.Build" Version="$(MicrosoftBuildVersion)" />
         <PackageReference Include="Microsoft.Build.Tasks.Core" Version="$(MicrosoftBuildVersion)" />
         <!-- Patched versions of vulnerable Microsoft.Build.Tasks.Core dependencies. -->
-        <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+        <PackageReference Include="System.Security.Cryptography.Xml" Version="$(SystemSecurityCryptographyVersion)" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="$(SystemSecurityCryptographyVersion)" />
         <PackageReference Include="TALXIS.Platform.Metadata" Version="0.14.0" />
         <PackageReference Include="TALXIS.Platform.Metadata.Validation" Version="0.14.0" />
         <PackageReference Include="TALXIS.Platform.Metadata.Serialization.Xml" Version="0.14.0" />
